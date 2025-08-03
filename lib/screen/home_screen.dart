@@ -14,6 +14,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     firebaseServices.requestPermissionAndDeviceToken();
+    firebaseServices.initFlutterLocalNotification();
+    firebaseServices.initFirebase();
   }
 
   @override
