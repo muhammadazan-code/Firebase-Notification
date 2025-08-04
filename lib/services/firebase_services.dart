@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:math';
 import 'package:app_settings/app_settings.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:firebase_notification/main.dart';
+import 'package:firebase_notification/screen/chat_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -21,20 +22,20 @@ class FirebaseServices {
         textColor: Colors.white,
         backgroundColor: Colors.black87,
       );
-      Timer(Duration(seconds: 3), () async {
-        final deviceToken = await firebaseMessaging.getToken();
-        Fluttertoast.showToast(
-          msg: deviceToken.toString(),
-          textColor: Colors.white,
-          backgroundColor: Colors.black87,
-        );
-        if (kDebugMode) {
-          print("Device Token: $deviceToken");
-        }
-      });
     } else {
       AppSettings.openAppSettings(type: AppSettingsType.notification);
     }
+  }
+
+  Future<String> getDeviceToken() async {
+    final deviceToken = await firebaseMessaging.getToken();
+    Fluttertoast.showToast(
+      msg: deviceToken.toString(),
+      textColor: Colors.white,
+      backgroundColor: Colors.black87,
+    );
+    print("device token : $deviceToken");
+    return deviceToken.toString();
   }
 
   // For foreground
@@ -52,7 +53,7 @@ class FirebaseServices {
   }
 
   // Step 1 to show the notification when app is active.
-  Future<void> initFlutterLocalNotification() async {
+  Future<void> initFlutterLocalNotification({RemoteMessage? message}) async {
     const AndroidInitializationSettings androidSetting =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const DarwinInitializationSettings iosSetting =
@@ -61,10 +62,21 @@ class FirebaseServices {
       android: androidSetting,
       iOS: iosSetting,
     );
-    await flutterLocalNotificationsPlugin.initialize(initSetting);
+    await flutterLocalNotificationsPlugin.initialize(
+      initSetting,
+
+      ///
+      onDidReceiveNotificationResponse: (NotificationResponse response) {
+        if (response.payload == 'chat') {
+          navigateKey.currentState!.push(
+            MaterialPageRoute(builder: (context) => ChatScreen()),
+          );
+        }
+      },
+    );
   }
 
-  // Step 2 to show the notification on foreground
+  // Step 2 to show the notification on foreground for android
   Future<void> showNotification({String? body, String? title}) async {
     AndroidNotificationChannel channel = AndroidNotificationChannel(
       Random.secure().nextInt(100).toString(),
@@ -90,6 +102,7 @@ class FirebaseServices {
       title,
       body,
       platformNotification,
+      payload: 'chat',
     );
   }
 
@@ -101,5 +114,26 @@ class FirebaseServices {
           badge: true,
           sound: true,
         );
+  }
+
+  //Handle message
+  Future<void> handleMessage({RemoteMessage? message}) async {
+    if (message!.data['type'] == "chat") {
+      navigateKey.currentState!.push(
+        MaterialPageRoute(builder: (context) => ChatScreen()),
+      );
+    }
+  }
+
+  // setup interact message
+  Future<void> setUpInteractMessage() async {
+    RemoteMessage? initialMessage = await FirebaseMessaging.instance
+        .getInitialMessage();
+    if (initialMessage != null) {
+      handleMessage(message: initialMessage);
+    }
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      handleMessage(message: message);
+    });
   }
 }

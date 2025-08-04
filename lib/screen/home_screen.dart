@@ -15,7 +15,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     firebaseServices.requestPermissionAndDeviceToken();
     firebaseServices.initFlutterLocalNotification();
+    firebaseServices.getDeviceToken();
     firebaseServices.initFirebase();
+    firebaseServices.setUpInteractMessage();
+    firebaseServices.foreground();
   }
 
   @override
@@ -23,7 +26,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(title: Center(child: Text("PUSH NOTIFICATION"))),
       body: SafeArea(
-        child: Center(child: Text("Welcome to Firebase Notification")),
+        child: Column(
+          children: [Center(child: Text("Welcome to Push Notification"))],
+        ),
       ),
     );
   }
